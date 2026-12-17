@@ -40,24 +40,9 @@ The files are kept exactly as published by the source, not normalised. The sourc
 - `source_lufs_150ms`: the source's own level, present for every sound.
 - `sample_peak_dbfs` and `true_peak_dbtp`: sample peaks stay at or under -3.3 dBFS, true peaks under -3.2 dBTP.
 
-## Use in Unity
+## Use
 
-The repository root is a Unity package (`com.mascari4615.cc0-game-sfx`, Unity 2022.3 or newer) with its `.meta`
-files committed (deterministic GUIDs from `tools/gen_meta.py`). In Package Manager choose "Add package from git URL" and
-enter `https://github.com/Mascari4615/cc0-game-sfx.git`. The clips are then at
-`Packages/com.mascari4615.cc0-game-sfx/sounds/` (shown as "CC0 Game SFX" in the Project window).
-You can also copy only the `sounds/` folders you need into your project's `Assets/`.
-
-Then drag a clip onto an `AudioSource`, or reference it from a script:
-
-```csharp
-[SerializeField] AudioClip click;          // assign sounds/interface/click-button-medium.wav
-[SerializeField] AudioSource source;
-
-public void OnPressed() => source.PlayOneShot(click);
-```
-
-Short UI sounds work best with Load Type "Decompress On Load"; for 2D games set the AudioSource's Spatial Blend to 0.
+Plain WAV files, not tied to any engine. Copy the files you need into your project, game engine or site.
 
 ## Use on the web
 

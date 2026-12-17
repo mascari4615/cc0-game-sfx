@@ -61,39 +61,6 @@ def peak_dbfs(path):
     return -math.inf if peak == 0 else 20 * math.log10(peak / full)
 
 
-def check_meta():
-    """Once any Unity .meta file is present, every asset needs one, with a unique GUID.
-
-    With no .meta files at all the package is not ready for a Unity git install yet;
-    that is reported as a note, not a failure.
-    """
-    metas = [p for p in ROOT.rglob("*.meta") if not any(x.startswith(".") for x in p.relative_to(ROOT).parts)]
-    if not metas:
-        print("note: no .meta files; Unity skips assets of a git package without them (see tools/gen_meta.py)")
-        return
-    guids = {}
-    for m in metas:
-        target = m.with_name(m.name[:-5])
-        rel = m.relative_to(ROOT).as_posix()
-        if not target.exists():
-            fail(f".meta without asset: {rel}")
-        found = re.search(r"^guid: ([0-9a-f]{32})$", m.read_text(encoding="utf-8"), re.M)
-        if not found:
-            fail(f".meta without guid: {rel}")
-        elif found.group(1) in guids:
-            fail(f"duplicate guid {found.group(1)}: {rel} and {guids[found.group(1)]}")
-        else:
-            guids[found.group(1)] = rel
-    for p in ROOT.rglob("*"):
-        rel = p.relative_to(ROOT)
-        if any(x.startswith(".") or x.endswith("~") or x == "__pycache__" for x in rel.parts):
-            continue
-        if p.suffix in (".meta", ".pyc"):
-            continue
-        if not p.with_name(p.name + ".meta").exists():
-            fail(f"asset without .meta: {rel.as_posix()}")
-
-
 def main():
     if not (ROOT / "LICENSE").is_file():
         fail("LICENSE missing")
@@ -102,7 +69,7 @@ def main():
     if catalog.get("count") != len(sounds):
         fail(f"count field {catalog.get('count')} != {len(sounds)} entries")
 
-    on_disk = {p.relative_to(ROOT).as_posix() for p in (ROOT / "sounds").rglob("*") if p.is_file() and p.suffix != ".meta"}
+    on_disk = {p.relative_to(ROOT).as_posix() for p in (ROOT / "sounds").rglob("*") if p.is_file()}
     listed = [s["path"] for s in sounds]
     for p in sorted(on_disk - set(listed)):
         fail(f"file not in catalog: {p}")
@@ -161,7 +128,6 @@ def main():
     if {c["id"] for c in catalog.get("categories", [])} != set(cat_counts):
         fail("category list does not match sounds")
 
-    check_meta()
 
     if errors:
         for e in errors:
