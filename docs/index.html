@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC0 Game SFX</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Listen to 320 CC0 sound effects for games.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --fg: #1d1d1f; --muted: #6b6b70; --line: #deded8; --card: #ffffff; --accent: #2f6fde; --bar: #c9d6ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --fg: #ececef; --muted: #9a9aa2; --line: #2c2c31; --card: #1d1d21; --accent: #7aa7ff; --bar: #34425e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 14px 20px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 10px; font-size: 13px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=search], select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
+  input[type=search] { flex: 1 1 260px; }
+  label.vol { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  main { padding: 8px 20px 60px; }
+  section { margin-top: 22px; }
+  h2 { font-size: 15px; margin: 0 0 6px; display: flex; gap: 8px; align-items: baseline; }
+  h2 small { color: var(--muted); font-weight: normal; }
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  li { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li.playing { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  button.play { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--accent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+  button.play::before { content: ""; width: 0; height: 0; margin-left: 3px; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
+  li.playing button.play::before { width: 10px; height: 10px; margin-left: 0; border: 0; background: currentColor; }
+  button.play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .name { min-width: 0; }
+  .name b { font-weight: 600; }
+  .name code { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .desc { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { display: flex; gap: 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; align-items: center; }
+  .meta > .d { min-width: 52px; text-align: right; }
+  .meta > .l { min-width: 82px; text-align: right; }
+  .meta > .p { min-width: 74px; text-align: right; }
+  .lvl { width: 60px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .lvl i { display: block; height: 100%; background: var(--bar); }
+  a.dl { color: var(--accent); text-decoration: none; }
+  .empty, .err { color: var(--muted); padding: 20px 0; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 30px; }
+  @media (max-width: 640px) {
+    li { grid-template-columns: 36px 1fr; }
+    .meta { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>CC0 Game SFX</h1>
+    <p class="sub" id="summary">Loading catalog...</p>
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search name, tag or description (e.g. click, coin, error)" aria-label="Search sounds">
+      <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+      <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.7" aria-label="Volume"></label>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="list"></main>
+<footer class="wrap" style="padding: 0 20px 40px">
+  Public domain (CC0 1.0). No credit required. Loudness is integrated LUFS (EBU R128); sounds shorter than 0.4 s have no integrated value, so they show the source's 150 ms level marked with * and no bar.
+</footer>
+<script>
+// Pages is served from the repository root, so this page lives at /docs/ and the files at /sounds/.
+const BASE = '../';
+// The play and stop icons are drawn in CSS (button.play::before) so no emoji font is involved.
+const PLAY = '';
+const STOP = '';
+const list = document.getElementById('list');
+const q = document.getElementById('q');
+const catSel = document.getElementById('cat');
+const vol = document.getElementById('vol');
+let current = null;
+
+function fmtDur(s) { return s < 1 ? Math.round(s * 1000) + ' ms' : s.toFixed(2) + ' s'; }
+function loud(s) {
+  if (s.lufs_integrated != null) return { v: s.lufs_integrated, txt: s.lufs_integrated.toFixed(1) + ' LUFS' };
+  if (s.source_lufs_150ms != null) return { v: s.source_lufs_150ms, txt: s.source_lufs_150ms.toFixed(1) + ' LUFS*' };
+  return { v: null, txt: 'n/a' };
+}
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function stop() {
+  if (!current) return;
+  current.audio.pause();
+  current.li.classList.remove('playing');
+  current.btn.textContent = PLAY;
+  current = null;
+}
+
+function play(s, li, btn) {
+  if (current && current.li === li) { stop(); return; }
+  stop();
+  const audio = new Audio(BASE + s.path);
+  audio.volume = Number(vol.value);
+  current = { audio, li, btn };
+  li.classList.add('playing');
+  btn.textContent = STOP;
+  audio.addEventListener('ended', () => { if (current && current.audio === audio) stop(); });
+  audio.play().catch(err => {
+    // Pausing a clip that is still loading rejects its play(); only react if it is still the current one.
+    if (current && current.audio === audio) { console.error('play failed', s.path, err); stop(); }
+  });
+}
+
+function render(data) {
+  const term = q.value.trim().toLowerCase();
+  const cat = catSel.value;
+  list.textContent = '';
+  let shown = 0;
+  for (const c of data.categories) {
+    if (cat && c.id !== cat) continue;
+    const items = data.sounds.filter(s => s.category === c.id && (!term ||
+      (s.id + ' ' + s.original_name + ' ' + (s.description || '') + ' ' + (s.tags || []).join(' ')).toLowerCase().includes(term)));
+    if (!items.length) continue;
+    shown += items.length;
+    const sec = el('section');
+    const h = el('h2', null, c.name);
+    h.appendChild(el('small', null, items.length + (items.length === c.count ? '' : ' / ' + c.count)));
+    sec.appendChild(h);
+    const ul = el('ul');
+    for (const s of items) {
+      const li = el('li');
+      const btn = el('button', { class: 'play', type: 'button', 'aria-label': 'Play ' + s.original_name, 'data-path': s.path }, PLAY);
+      btn.addEventListener('click', () => play(s, li, btn));
+      const name = el('div', { class: 'name' });
+      const t = el('div');
+      t.appendChild(el('b', null, s.original_name));
+      t.appendChild(el('code', null, s.id));
+      name.appendChild(t);
+      if (s.description) name.appendChild(el('div', { class: 'desc', title: s.description }, s.description));
+      const meta = el('div', { class: 'meta' });
+      meta.appendChild(el('span', { class: 'd', title: 'Duration' }, fmtDur(s.duration)));
+      const l = loud(s);
+      const bar = el('span', { class: 'lvl', title: l.txt });
+      const fill = el('i');
+      // The bar shows integrated LUFS only; the source's 150 ms level reads louder and is not comparable.
+      if (s.lufs_integrated != null) fill.style.width = Math.max(0, Math.min(100, (l.v + 45) / 30 * 100)) + '%';
+      bar.appendChild(fill);
+      meta.appendChild(bar);
+      meta.appendChild(el('span', { class: 'l', title: 'Loudness' }, l.txt));
+      meta.appendChild(el('span', { class: 'p', title: 'Sample peak' }, s.sample_peak_dbfs.toFixed(1) + ' dBFS'));
+      meta.appendChild(el('a', { class: 'dl', href: BASE + s.path, download: s.id + '.wav' }, 'wav'));
+      li.append(btn, name, meta);
+      ul.appendChild(li);
+    }
+    sec.appendChild(ul);
+    list.appendChild(sec);
+  }
+  if (!shown) list.appendChild(el('p', { class: 'empty' }, 'No sounds match.'));
+}
+
+fetch(BASE + 'catalog.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    document.getElementById('summary').textContent =
+      data.count + ' sounds in ' + data.categories.length + ' categories. WAV, CC0 1.0, from ' +
+      data.source.repository.replace('https://github.com/', '') + ' @ ' + data.source.commit.slice(0, 7) + '.';
+    for (const c of data.categories) catSel.appendChild(el('option', { value: c.id }, c.name + ' (' + c.count + ')'));
+    let timer;
+    q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => render(data), 120); });
+    catSel.addEventListener('change', () => render(data));
+    vol.addEventListener('input', () => { if (current) current.audio.volume = Number(vol.value); });
+    render(data);
+  })
+  .catch(err => {
+    console.error(err);
+    list.appendChild(el('p', { class: 'err' }, 'Could not load catalog.json (' + err.message + '). The page expects GitHub Pages to serve the repository root.'));
+  });
+</script>
+</body>
+</html>

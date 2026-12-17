@@ -1,0 +1,9 @@
+{
+  "name": "com.mascari4615.cc0-game-sfx",
+  "version": "0.1.0",
+  "displayName": "CC0 Game SFX",
+  "description": "320 CC0 sound effects (WAV, 48 kHz, 24-bit) in 28 categories: UI clicks, notifications, impacts, whooshes, pops, booms and more. Public domain, no credit required.",
+  "unity": "2022.3",
+  "license": "CC0-1.0",
+  "keywords": ["sfx", "sound", "audio", "cc0", "ui"]
+}
