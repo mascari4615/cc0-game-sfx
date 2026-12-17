@@ -3,7 +3,7 @@
 320 public domain (CC0) sound effects for games: UI clicks and toggles, notifications, pops, whooshes, impacts,
 booms, coins, keyboard, foley and more. WAV, 48 kHz, 24-bit, mono or centred stereo, short and trimmed.
 
-- Listen in the browser: `https://<user>.github.io/cc0-game-sfx/docs/` once GitHub Pages is on (source:
+- Listen in the browser: `https://mascari4615.github.io/cc0-game-sfx/docs/` once GitHub Pages is on (source:
   [docs/index.html](docs/index.html); see "Use on the web" for the Pages setting)
 - Every file is listed in [catalog.json](catalog.json) with duration, loudness, peak and SHA-256
 - Where the sounds come from: [SOURCES.md](SOURCES.md)
@@ -42,15 +42,11 @@ The files are kept exactly as published by the source, not normalised. The sourc
 
 ## Use in Unity
 
-The repository root is laid out as a Unity package (`com.mascari4615.cc0-game-sfx`, Unity 2022.3 or newer), but
-this version does not ship Unity `.meta` files yet. Unity treats a package installed from a git URL as read-only and
-skips every file without a `.meta`, so **installing from the git URL currently gives an empty package**. Until
-`.meta` files are committed, use one of these:
-
-- Copy the `sounds/` folders you need into your project's `Assets/`. Unity creates the `.meta` files itself.
-- Or clone the repository, run `python tools/gen_meta.py` (writes `.meta` files with deterministic GUIDs), and add it
-  in Package Manager with "Add package from disk" (pick `package.json`). The clips are then at
-  `Packages/com.mascari4615.cc0-game-sfx/sounds/` (shown as "CC0 Game SFX" in the Project window).
+The repository root is a Unity package (`com.mascari4615.cc0-game-sfx`, Unity 2022.3 or newer) with its `.meta`
+files committed (deterministic GUIDs from `tools/gen_meta.py`). In Package Manager choose "Add package from git URL" and
+enter `https://github.com/Mascari4615/cc0-game-sfx.git`. The clips are then at
+`Packages/com.mascari4615.cc0-game-sfx/sounds/` (shown as "CC0 Game SFX" in the Project window).
+You can also copy only the `sounds/` folders you need into your project's `Assets/`.
 
 Then drag a clip onto an `AudioSource`, or reference it from a script:
 
